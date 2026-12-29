@@ -19,5 +19,6 @@ test:
 deb:
 	cmake -S . -B build-deb -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 	cmake --build build-deb --parallel
-	umask 022 && cpack --config build-deb/CPackConfig.cmake -G DEB -B dist
+	umask 022 && cpack --config build-deb/CPackConfig.cmake -G DEB -B dist \
+	    $(if $(DEB_VERSION),-D "CPACK_DEBIAN_PACKAGE_VERSION=$(DEB_VERSION)")
 	cd dist && sha256sum $(PACKAGE) > $(PACKAGE).sha256
