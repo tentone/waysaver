@@ -14,6 +14,20 @@ static void checkMotion() {
     Settings prefs;
     auto now = steady_clock::time_point{};
     g_assert_false(motion.advance(prefs, now));
+    prefs.position = Settings::movingPosition;
+    prefs.speed = 10;
+    g_assert_true(motion.advance(prefs, now));
+    motion.advance(prefs, now += std::chrono::seconds(2));
+    g_assert_cmpfloat_with_epsilon(motion.x, .7, 1e-8);
+    prefs.speed = 20;
+    motion.advance(prefs, now += std::chrono::seconds(1));
+    g_assert_cmpfloat_with_epsilon(motion.x, .9, 1e-8);
+    motion.advance(prefs, now += std::chrono::seconds(2));
+    g_assert_cmpfloat_with_epsilon(motion.x, .7, 1e-8);
+    for (int i = 0; i < 1000; ++i) {
+        motion.advance(prefs, now += std::chrono::milliseconds(17003));
+        g_assert_true(motion.x >= 0 && motion.x <= 1 && motion.y >= 0 && motion.y <= 1);
+    }
     prefs.position = Settings::randomPosition;
     prefs.moveInterval = 17;
     for (int i = 0; i < 1000; ++i) {
@@ -64,6 +78,28 @@ int main(int argc, char **argv) {
             g_assert_cmpint(saved.interval, ==, 30);
             g_assert_cmpint(saved.position, ==, Settings::randomPosition);
             g_assert_cmpint(saved.moveInterval, ==, 7);
+            auto *speedRow = gtk_widget_get_parent(ui.speed);
+            g_assert_false(gtk_widget_get_visible(speedRow));
+            gtk_drop_down_set_selected(GTK_DROP_DOWN(ui.position), Settings::movingPosition);
+            g_assert_true(gtk_widget_get_visible(speedRow));
+            g_assert_false(gtk_widget_get_visible(gtk_widget_get_parent(ui.move.amount)));
+            gtk_spin_button_set_value(GTK_SPIN_BUTTON(ui.speed), 12);
+            ui.apply();
+            g_assert_true(saved.load());
+            g_assert_true(saved.moving());
+            g_assert_cmpint(saved.speed, ==, 12);
+            const double start = ui.scene.motion.x;
+            auto deadline = steady_clock::now() + std::chrono::seconds(3);
+            while (ui.scene.motion.x == start && steady_clock::now() < deadline) {
+                g_main_context_iteration(nullptr, false);
+                g_usleep(1000);
+            }
+            g_assert_true(ui.scene.motion.x != start);
+            g_assert_cmpint(gtk_widget_get_width(gtk_widget_get_last_child(ui.sample)), >, 0);
+            gtk_switch_set_active(GTK_SWITCH(ui.clock), false);
+            g_assert_false(gtk_widget_get_visible(speedRow));
+            gtk_switch_set_active(GTK_SWITCH(ui.clock), true);
+            g_assert_true(gtk_widget_get_visible(speedRow));
             auto *style = adw_style_manager_get_default();
             g_assert_cmpint(adw_style_manager_get_color_scheme(style), ==, ADW_COLOR_SCHEME_DEFAULT);
             adw_style_manager_set_color_scheme(style, ADW_COLOR_SCHEME_FORCE_DARK);

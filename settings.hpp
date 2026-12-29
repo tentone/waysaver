@@ -43,12 +43,15 @@ inline bool setStartup(bool enabled) {
 
 struct Settings {
     static constexpr int randomPosition = 5;
-    int moveInterval = 60;
+    static constexpr int movingPosition = 6;
+    static constexpr int maxSpeed = 50;
+    int moveInterval = 60, speed = 5;
     bool delayMinutes = false, slideMinutes = false, moveMinutes = true;
     int mode = 0, delay = 300, interval = 30, size = 12, position = 0;
     bool enabled = true, clock = true, seconds = false, twelve = false;
     std::string color = "#142033", ink = "#ffffff", file, folder;
 
+    bool moving() const { return clock && position == movingPosition; }
     bool load() { return sync(false); }
     bool write() { return sync(true); }
 
@@ -83,7 +86,8 @@ struct Settings {
         number("delay", delay, 1, 86400);
         number("interval", interval, 1, 86400);
         number("size", size, 3, 25);
-        number("position", position, 0, randomPosition);
+        number("position", position, 0, movingPosition);
+        number("speed", speed, 1, maxSpeed);
         number("moveInterval", moveInterval, 1, 86400);
         flag("delayMinutes", delayMinutes);
         flag("slideMinutes", slideMinutes);

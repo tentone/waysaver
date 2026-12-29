@@ -60,7 +60,7 @@ sudo apt install "./dist/waysaver_$(dpkg --print-architecture).deb"
 ## Configure Waysaver
 
 1. Choose **Solid color**, **Single image**, or **Slideshow**. Select a color, local file, or folder. Slideshows loop through supported images in the selected directory and skip unreadable files.
-2. Enable **Clock** and choose its color, size, position, 12/24-hour format and whether to show seconds. Select **Random** in the position menu to reveal **Move clock every**. The default movement interval is one minute. All displays use the same relative position, adjusted to keep the clock on screen.
+2. Enable **Clock** and choose its color, size, position, 12/24-hour format and whether to show seconds. Select **Random** in the position menu to reveal **Move clock every**. The default interval is one minute. Select **Moving** for a continuous diagonal glide that bounces at the edges. **Speed** sets the percentage of available horizontal travel covered per second. At the default 5%, a full crossing takes 20 seconds. All displays use the same relative position, adjusted to keep the clock on screen.
 3. Set **Start after inactivity**. The default is five minutes. The idle timeout, clock movement and slideshow each have their own seconds/minutes selector. Switching units preserves the duration. Values are stored as whole seconds from 1 second to 24 hours.
 4. Use **Preview** to try changes. Move the pointer or press any key to dismiss the saver on all displays. Click **Apply** to save. Closing the window keeps the idle monitor running. Enable **Run Waysaver at login** if desired.
 

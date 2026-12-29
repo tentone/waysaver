@@ -45,7 +45,7 @@ struct App {
     Scene scene, fullscreen;
     GtkWindow *panel = nullptr;
     GtkWidget *sample{}, *mode{}, *color{}, *choose{}, *clock{}, *ink{}, *size{},
-        *position{}, *seconds{}, *twelve{}, *enabled{}, *login{}, *status{};
+        *position{}, *speed{}, *seconds{}, *twelve{}, *enabled{}, *login{}, *status{};
     DurationInput delay, slide, move;
     GListModel *monitors = nullptr;
     gulong monitorSignal = 0;
@@ -129,11 +129,11 @@ struct App {
         if (windows.empty()) {
             if (loading && !scene.job && !scene.photo)
                 message("No readable image found");
-            gtk_widget_queue_draw(sample);
+            scene.redraw(sample);
             return;
         }
         for (auto &win : windows)
-            gtk_widget_queue_draw(gtk_window_get_child(win.get()));
+            current.redraw(gtk_window_get_child(win.get()));
     }
     void message(const char *msg) { gtk_label_set_text(GTK_LABEL(status), msg); }
     void listen() { message(idle.configure(saved.enabled ? saved.delay : 0).data()); }
@@ -154,6 +154,7 @@ struct App {
         draft.interval = slide.seconds();
         draft.slideMinutes = slide.minutes;
         draft.moveInterval = move.seconds();
+        draft.speed = value(speed);
         draft.moveMinutes = move.minutes;
         draft.size = value(size);
         draft.delay = delay.seconds();
@@ -168,6 +169,7 @@ struct App {
         gtk_widget_set_visible(gtk_widget_get_parent(slide.amount), draft.mode == 2);
         gtk_widget_set_visible(gtk_widget_get_parent(move.amount),
                                draft.clock && draft.position == Settings::randomPosition);
+        gtk_widget_set_visible(gtk_widget_get_parent(speed), draft.moving());
         gtk_widget_set_sensitive(delay.amount, draft.enabled);
         gtk_widget_set_sensitive(delay.unit, draft.enabled);
         for (auto *w : {ink, size, position, seconds, twelve})
@@ -188,7 +190,7 @@ struct App {
             scene.prefs = draft;
         }
         scene.refresh();
-        gtk_widget_queue_draw(sample);
+        scene.redraw(sample);
     }
     void browse() {
         auto *dialog = gtk_file_dialog_new();
@@ -312,12 +314,14 @@ struct App {
         ink = picker(saved.ink);
         size = spin(saved.size, 3, 25);
         const char *places[] = {"Center",      "Top left",     "Top right",
-                                "Bottom left", "Bottom right", "Random", nullptr};
+                                "Bottom left", "Bottom right", "Random", "Moving", nullptr};
         position = gtk_drop_down_new_from_strings(places);
         gtk_drop_down_set_selected(GTK_DROP_DOWN(position), saved.position);
         row("Clock", {ink, position, clock});
         move.build(saved.moveInterval, saved.moveMinutes);
         row("Move clock every", {move.amount, move.unit});
+        speed = spin(saved.speed, 1, Settings::maxSpeed);
+        row("Speed", {speed, gtk_label_new("% of horizontal travel per second")});
         seconds = toggle(saved.seconds);
         twelve = toggle(saved.twelve);
         row("Size (% of height)",
@@ -348,7 +352,7 @@ struct App {
             g_signal_connect(w, "notify::rgba", change, this);
         for (auto *w : {clock, seconds, twelve, enabled, login})
             g_signal_connect(w, "notify::active", change, this);
-        for (auto *w : {size, slide.amount, delay.amount, move.amount})
+        for (auto *w : {size, speed, slide.amount, delay.amount, move.amount})
             g_signal_connect(w, "notify::value", change, this);
         g_signal_connect(choose, "clicked",
                          G_CALLBACK(+[](GtkButton *, App *self) { self->browse(); }), this);
