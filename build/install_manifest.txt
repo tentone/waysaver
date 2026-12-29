@@ -1,0 +1,2 @@
+/home/joseferrao/.local/bin/waysaver
+/home/joseferrao/.local/share/applications/waysaver.desktop

@@ -1,0 +1,8 @@
+/home/joseferrao/Desktop/waysaver/build/CMakeFiles/backend.dir
+/home/joseferrao/Desktop/waysaver/build/CMakeFiles/waysaver.dir
+/home/joseferrao/Desktop/waysaver/build/CMakeFiles/edit_cache.dir
+/home/joseferrao/Desktop/waysaver/build/CMakeFiles/rebuild_cache.dir
+/home/joseferrao/Desktop/waysaver/build/CMakeFiles/list_install_components.dir
+/home/joseferrao/Desktop/waysaver/build/CMakeFiles/install.dir
+/home/joseferrao/Desktop/waysaver/build/CMakeFiles/install/local.dir
+/home/joseferrao/Desktop/waysaver/build/CMakeFiles/install/strip.dir

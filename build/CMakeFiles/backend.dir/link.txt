@@ -1,0 +1,2 @@
+/usr/bin/ar qc libbackend.a CMakeFiles/backend.dir/idle.cpp.o CMakeFiles/backend.dir/idle.c.o
+/usr/bin/ranlib libbackend.a

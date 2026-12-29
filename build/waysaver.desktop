@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Waysaver
+Comment=Configure the Wayland screensaver
+Icon=preferences-desktop-screensaver
+Exec="/home/joseferrao/.local/bin/waysaver"
+Categories=Settings;DesktopSettings;

@@ -1,0 +1,22 @@
+Start testing: Dec 29 10:02 WET
+----------------------------------------------------------
+1/1 Testing: settings-and-ui
+1/1 Test: settings-and-ui
+Command: "/home/joseferrao/Desktop/waysaver/build-san/waysaver-tests"
+Directory: /home/joseferrao/Desktop/waysaver/build-san
+"settings-and-ui" start time: Dec 29 10:02 WET
+Output:
+----------------------------------------------------------
+** Message: 10:02:29.752: Showing screensaver on 2 display(s)
+** Message: 10:02:29.753: Screensaver dismissed
+** Message: 10:02:29.754: Showing screensaver on 2 display(s)
+** Message: 10:02:29.754: Screensaver dismissed
+<end of output>
+Test time =   0.22 sec
+----------------------------------------------------------
+Test Passed.
+"settings-and-ui" end time: Dec 29 10:02 WET
+"settings-and-ui" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 29 10:02 WET

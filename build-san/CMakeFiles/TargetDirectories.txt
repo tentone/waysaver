@@ -1,0 +1,10 @@
+/home/joseferrao/Desktop/waysaver/build-san/CMakeFiles/backend.dir
+/home/joseferrao/Desktop/waysaver/build-san/CMakeFiles/waysaver.dir
+/home/joseferrao/Desktop/waysaver/build-san/CMakeFiles/waysaver-tests.dir
+/home/joseferrao/Desktop/waysaver/build-san/CMakeFiles/test.dir
+/home/joseferrao/Desktop/waysaver/build-san/CMakeFiles/edit_cache.dir
+/home/joseferrao/Desktop/waysaver/build-san/CMakeFiles/rebuild_cache.dir
+/home/joseferrao/Desktop/waysaver/build-san/CMakeFiles/list_install_components.dir
+/home/joseferrao/Desktop/waysaver/build-san/CMakeFiles/install.dir
+/home/joseferrao/Desktop/waysaver/build-san/CMakeFiles/install/local.dir
+/home/joseferrao/Desktop/waysaver/build-san/CMakeFiles/install/strip.dir
