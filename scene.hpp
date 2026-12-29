@@ -64,7 +64,35 @@ struct Decode {
         }
     }
 };
+// Keep a single normalized position per scene so all outputs move together.
+struct ClockMotion {
+    double x = .5, y = .5;
+    int interval = 0;
+    steady_clock::time_point deadline{};
+
+    bool advance(const Settings &prefs, steady_clock::time_point now) {
+        if (!prefs.clock || prefs.position != Settings::randomPosition) {
+            interval = 0;
+            return false;
+        }
+        if (interval == prefs.moveInterval && now < deadline)
+            return false;
+        interval = prefs.moveInterval;
+        deadline = now + std::chrono::seconds(interval);
+        // Reject tiny jumps that would leave most pixels in the same place.
+        double dx, dy;
+        do {
+            dx = g_random_double() - x;
+            dy = g_random_double() - y;
+        } while (dx * dx + dy * dy < .04);
+        x += dx;
+        y += dy;
+        return true;
+    }
+};
+
 struct Scene {
+    ClockMotion motion;
     Settings prefs;
     std::vector<fs::path> paths;
     size_t index = 0;
@@ -97,7 +125,7 @@ struct Scene {
         });
     }
     bool refresh() {
-        bool repaint = false;
+        bool repaint = motion.advance(prefs, steady_clock::now());
         if (job) {
             auto *work = static_cast<Decode *>(g_task_get_task_data(job.get()));
             if (g_task_get_completed(job.get())) {
@@ -125,6 +153,7 @@ struct Scene {
     }
     void load(const Settings &settings) {
         clear();
+        motion = {};
         prefs = settings;
         if (prefs.mode)
             next(true);
@@ -158,9 +187,13 @@ struct Scene {
         int w, h;
         pango_layout_get_pixel_size(layout.get(), &w, &h);
         double margin = std::min(width, height) * .05;
-        double factor = std::min(1., (width - 2 * margin) / std::max(w, 1));
+        double factor = std::min({1., (width - 2 * margin) / std::max(w, 1),
+                                  (height - 2 * margin) / std::max(h, 1)});
         double x = (width - w * factor) / 2, y = (height - h * factor) / 2;
-        if (prefs.position) {
+        if (prefs.position == Settings::randomPosition) {
+            x = margin + motion.x * (width - 2 * margin - w * factor);
+            y = margin + motion.y * (height - 2 * margin - h * factor);
+        } else if (prefs.position) {
             x = prefs.position % 2 ? margin : width - margin - w * factor;
             y = prefs.position <= 2 ? margin : height - margin - h * factor;
         }

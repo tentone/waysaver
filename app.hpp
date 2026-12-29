@@ -1,5 +1,41 @@
 #pragma once
 #include "scene.hpp"
+#include <adwaita.h>
+#include <cmath>
+
+// Settings and timers always use whole seconds. Two decimal places in minutes
+// are enough to round-trip every whole second without changing the timeout.
+struct DurationInput {
+    GtkWidget *amount{}, *unit{};
+    bool minutes = false;
+    bool converting = false;
+
+    int seconds() const {
+        double value = gtk_spin_button_get_value(GTK_SPIN_BUTTON(amount));
+        return std::clamp(int(std::lround(value * (minutes ? 60 : 1))), 1, 86400);
+    }
+    void display(int duration, bool useMinutes) {
+        converting = true;
+        minutes = useMinutes;
+        auto *spin = GTK_SPIN_BUTTON(amount);
+        double scale = minutes ? 60. : 1.;
+        gtk_spin_button_set_digits(spin, minutes ? 2 : 0);
+        gtk_spin_button_set_range(spin, 1 / scale, 86400 / scale);
+        gtk_spin_button_set_value(spin, duration / scale);
+        converting = false;
+    }
+    void build(int duration, bool useMinutes) {
+        const char *names[] = {"seconds", "minutes", nullptr};
+        amount = gtk_spin_button_new_with_range(1, 86400, 1);
+        unit = gtk_drop_down_new_from_strings(names);
+        gtk_drop_down_set_selected(GTK_DROP_DOWN(unit), useMinutes);
+        display(duration, useMinutes);
+        g_signal_connect(unit, "notify::selected",
+                         G_CALLBACK(+[](GtkDropDown *box, GParamSpec *, DurationInput *self) {
+                             self->display(self->seconds(), gtk_drop_down_get_selected(box) == 1);
+                         }), this);
+    }
+};
 
 struct App {
     Object<GtkApplication> app{
@@ -8,8 +44,9 @@ struct App {
     Settings saved;
     Scene scene, fullscreen;
     GtkWindow *panel = nullptr;
-    GtkWidget *sample{}, *mode{}, *color{}, *choose{}, *interval{}, *clock{}, *ink{}, *size{},
-        *position{}, *seconds{}, *twelve{}, *enabled{}, *delay{}, *login{}, *status{};
+    GtkWidget *sample{}, *mode{}, *color{}, *choose{}, *clock{}, *ink{}, *size{},
+        *position{}, *seconds{}, *twelve{}, *enabled{}, *login{}, *status{};
+    DurationInput delay, slide, move;
     GListModel *monitors = nullptr;
     gulong monitorSignal = 0;
     guint timer = 0;
@@ -108,13 +145,19 @@ struct App {
         return str.get();
     }
     void update() {
+        if (delay.converting || slide.converting || move.converting)
+            return;
         Settings draft = scene.prefs;
         draft.mode = gtk_drop_down_get_selected(GTK_DROP_DOWN(mode));
         draft.color = rgba(color);
         draft.ink = rgba(ink);
-        draft.interval = value(interval);
+        draft.interval = slide.seconds();
+        draft.slideMinutes = slide.minutes;
+        draft.moveInterval = move.seconds();
+        draft.moveMinutes = move.minutes;
         draft.size = value(size);
-        draft.delay = value(delay);
+        draft.delay = delay.seconds();
+        draft.delayMinutes = delay.minutes;
         draft.position = gtk_drop_down_get_selected(GTK_DROP_DOWN(position));
         draft.seconds = on(seconds);
         draft.twelve = on(twelve);
@@ -122,8 +165,11 @@ struct App {
         draft.enabled = on(enabled);
         gtk_widget_set_visible(color, !draft.mode);
         gtk_widget_set_visible(choose, draft.mode != 0);
-        gtk_widget_set_visible(interval, draft.mode == 2);
-        gtk_widget_set_sensitive(delay, draft.enabled);
+        gtk_widget_set_visible(gtk_widget_get_parent(slide.amount), draft.mode == 2);
+        gtk_widget_set_visible(gtk_widget_get_parent(move.amount),
+                               draft.clock && draft.position == Settings::randomPosition);
+        gtk_widget_set_sensitive(delay.amount, draft.enabled);
+        gtk_widget_set_sensitive(delay.unit, draft.enabled);
         for (auto *w : {ink, size, position, seconds, twelve})
             gtk_widget_set_sensitive(w, draft.clock);
         const auto &path = draft.mode == 2 ? draft.folder : draft.file;
@@ -258,29 +304,28 @@ struct App {
         gtk_drop_down_set_selected(GTK_DROP_DOWN(mode), saved.mode);
         color = picker(saved.color);
         choose = gtk_button_new();
-        interval = spin(saved.interval);
-        gtk_widget_set_tooltip_text(interval, "Seconds per image");
         row("Background", {mode, color, choose});
-        row("Seconds per image", {interval});
-        g_object_bind_property(interval, "visible", gtk_widget_get_parent(interval), "visible",
-                               G_BINDING_SYNC_CREATE);
+        slide.build(saved.interval, saved.slideMinutes);
+        row("Change image every", {slide.amount, slide.unit});
         add(gtk_separator_new(GTK_ORIENTATION_HORIZONTAL));
         clock = toggle(saved.clock);
         ink = picker(saved.ink);
         size = spin(saved.size, 3, 25);
         const char *places[] = {"Center",      "Top left",     "Top right",
-                                "Bottom left", "Bottom right", nullptr};
+                                "Bottom left", "Bottom right", "Random", nullptr};
         position = gtk_drop_down_new_from_strings(places);
         gtk_drop_down_set_selected(GTK_DROP_DOWN(position), saved.position);
         row("Clock", {ink, position, clock});
+        move.build(saved.moveInterval, saved.moveMinutes);
+        row("Move clock every", {move.amount, move.unit});
         seconds = toggle(saved.seconds);
         twelve = toggle(saved.twelve);
         row("Size (% of height)",
             {size, gtk_label_new("12-hour"), twelve, gtk_label_new("Seconds"), seconds});
         add(gtk_separator_new(GTK_ORIENTATION_HORIZONTAL));
         enabled = toggle(saved.enabled);
-        delay = spin(saved.delay);
-        row("Start after inactivity", {delay, gtk_label_new("seconds"), enabled});
+        delay.build(saved.delay, saved.delayMinutes);
+        row("Start after inactivity", {delay.amount, delay.unit, enabled});
         login = toggle(g_file_test(startupPath().c_str(), G_FILE_TEST_EXISTS));
         row("Run Waysaver at login", {login});
         add(gtk_separator_new(GTK_ORIENTATION_HORIZONTAL));
@@ -297,13 +342,13 @@ struct App {
             self->update();
             self->message("Changes pending");
         });
-        for (auto *w : {mode, position})
+        for (auto *w : {mode, position, delay.unit, slide.unit, move.unit})
             g_signal_connect(w, "notify::selected", change, this);
         for (auto *w : {ink, color})
             g_signal_connect(w, "notify::rgba", change, this);
         for (auto *w : {clock, seconds, twelve, enabled, login})
             g_signal_connect(w, "notify::active", change, this);
-        for (auto *w : {size, interval, delay})
+        for (auto *w : {size, slide.amount, delay.amount, move.amount})
             g_signal_connect(w, "notify::value", change, this);
         g_signal_connect(choose, "clicked",
                          G_CALLBACK(+[](GtkButton *, App *self) { self->browse(); }), this);
@@ -317,6 +362,8 @@ struct App {
                          this);
     }
     void start() {
+        // libadwaita follows changes to the desktop color scheme at runtime.
+        adw_init();
         saved.load();
         scene.prefs = saved;
         build();
