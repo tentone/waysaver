@@ -1,0 +1,11 @@
+build/* linguist-generated
+build-asan/* linguist-generated
+build-deb/* linguist-generated
+build-local/* linguist-generated
+build-san/* linguist-generated
+build-test/* linguist-generated
+dist/* linguist-generated
+
+.deps/* linguist-vendored
+
+MakeFile linguist-documentation
